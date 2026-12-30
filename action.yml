@@ -137,7 +137,7 @@ inputs:
   rubyVersion:
     description: "Ruby version to use"
     required: false
-    default: "3.2.0"
+    default: "3.3.6"
   nukeMatch:
     description: "Whether to nuke match"
     required: false
@@ -296,20 +296,29 @@ runs:
       run: |
         ${{ github.action_path }}/scripts/android_build.sh
 
+    - name: 🔍 Resolve Android Build Artifacts
+      if: ${{ env.platform == 'android' && env.isPatch == 'false' }}
+      shell: bash
+      run: |
+        ${{ github.action_path }}/scripts/resolve_android_artifacts.sh \
+          "${{ inputs.androidReleaseOutput }}" \
+          "${{ inputs.mappingFile }}" \
+          "${{ inputs.debugSymbols }}"
+
     - name: 🚀 Deploy to Google Play
       if: ${{ env.platform == 'android' && env.isPatch == 'false' }}
       uses: r0adkll/upload-google-play@v1
       with:
         serviceAccountJsonPlainText: ${{ inputs.serviceAccountJsonPlainText }}
         packageName: ${{ inputs.packageName }}
-        releaseFiles: ${{ env.workingDir }}/${{ inputs.androidReleaseOutput }}
+        releaseFiles: ${{ env.RESOLVED_AAB }}
         track: ${{ inputs.track }}
         status: ${{ inputs.playStoreReleaseStatus }}
         inAppUpdatePriority: ${{ inputs.playStoreInAppUpdatePriority }}
         whatsNewDirectory: ${{ env.playStoreWhatsNewDirectory }}
         userFraction: ${{ inputs.playStoreUserFraction }}
-        mappingFile: ${{ env.workingDir }}/${{ inputs.mappingFile }}
-        debugSymbols: ${{ env.workingDir }}/${{ inputs.debugSymbols }}
+        mappingFile: ${{ env.RESOLVED_MAPPING }}
+        debugSymbols: ${{ env.RESOLVED_SYMBOLS }}
 
     - name: Clean up
       working-directory: ${{ env.workingDir }}/ios
